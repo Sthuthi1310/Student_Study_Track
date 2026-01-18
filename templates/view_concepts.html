@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ subject.subject_name }} - Concepts</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    body { 
+      background-color: #f4f6f9; 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    h2 {
+      color: #333;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    .btn-sm {
+      border-radius: 8px;
+      font-weight: 500;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+    }
+    .status-buttons {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .status-btn {
+      white-space: nowrap;
+    }
+    .table-container {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .header-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .concept-count {
+      color: #6c757d;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+
+{% include 'navbar.html' %}
+
+<div class="container mt-4">
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="header-section">
+    <div>
+      <h2>{{ subject.subject_name }} - Concepts</h2>
+      <p class="concept-count">
+        {% if concepts %}
+          Total: {{ concepts|length }} concept(s)
+        {% else %}
+          No concepts added yet
+        {% endif %}
+      </p>
+    </div>
+    <div>
+      <!-- Add Concept button with subject_id -->
+      <a href="{{ url_for('add_concept', subject_id=subject.subject_id) }}" class="btn btn-primary">
+        ➕ Add Concept
+      </a>
+      <a href="{{ url_for('subjects') }}" class="btn btn-secondary">
+        ⬅️ Back to Subjects
+      </a>
+    </div>
+  </div>
+
+  {% if concepts %}
+  <div class="table-container">
+    <div class="table-responsive">
+      <table class="table table-hover table-bordered mb-0">
+        <thead class="table-primary">
+          <tr>
+            <th style="width:5%;">#</th>
+            <th style="width:50%;">Concept Name</th>
+            <th style="width:45%;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in concepts %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ c.concept_name }}</td>
+            <td>
+              <div class="status-buttons" id="status-container-{{ c.concept_id }}">
+                {% if c.status == 'Completed' %}
+                  <span class="badge bg-success me-2">✓ Completed</span>
+                  <button class="btn btn-warning btn-sm status-btn" onclick="updateStatus({{ c.concept_id }}, 'Pending')">
+                    Mark as Pending
+                  </button>
+                {% else %}
+                  <span class="badge bg-warning text-dark me-2">⏳ Pending</span>
+                  <button class="btn btn-success btn-sm status-btn" onclick="updateStatus({{ c.concept_id }}, 'Completed')">
+                    Mark as Completed
+                  </button>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="alert alert-info text-center mt-3">
+    <p>No concepts added yet. Start by adding your first concept!</p>
+    <a href="{{ url_for('add_concept', subject_id=subject.subject_id) }}" class="btn btn-primary mt-2">
+      ➕ Add Your First Concept
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function updateStatus(conceptId, newStatus) {
+    fetch(`/update_concept_status/${conceptId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: newStatus })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const container = document.getElementById(`status-container-${conceptId}`);
+            if (newStatus === 'Completed') {
+                container.innerHTML = `
+                    <span class="badge bg-success me-2">✓ Completed</span>
+                    <button class="btn btn-warning btn-sm status-btn" onclick="updateStatus(${conceptId}, 'Pending')">
+                        Mark as Pending
+                    </button>
+                `;
+            } else {
+                container.innerHTML = `
+                    <span class="badge bg-warning text-dark me-2">⏳ Pending</span>
+                    <button class="btn btn-success btn-sm status-btn" onclick="updateStatus(${conceptId}, 'Completed')">
+                        Mark as Completed
+                    </button>
+                `;
+            }
+        } else {
+            alert('Error: ' + (data.message || 'Failed to update status'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while updating status');
+    });
+}
+</script>
+</body>
+</html>

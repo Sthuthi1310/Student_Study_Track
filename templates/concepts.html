@@ -1,0 +1,155 @@
+{% extends "navbar.html" %}
+{% block content %}
+
+<style>
+    body {
+        background: #f8f9fc;
+        font-family: "Poppins", sans-serif;
+    }
+
+    .container-box {
+        background: #fff;
+        padding: 25px;
+        border-radius: 14px;
+        box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+        margin-top: 30px;
+    }
+
+    h2 {
+        font-weight: 600;
+        margin-bottom: 15px;
+        color: #333;
+    }
+
+    .status-btn {
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    .pending { background: #ffe8e8; color: #d9534f; }
+    .learning { background: #fff3cd; color: #b8860b; }
+    .completed { background: #d2f8d2; color: #2e8b57; }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+
+    thead {
+        background: #4e73df;
+        color: white;
+    }
+
+    th, td {
+        padding: 12px;
+        text-align: left;
+        font-size: 15px;
+    }
+
+    tr {
+        border-bottom: 1px solid #e6e6e6;
+    }
+
+    tr:hover {
+        background: #f2f4ff;
+        transition: 0.2s;
+    }
+
+    .update-select {
+        padding: 6px;
+        border-radius: 6px;
+    }
+
+    .add-btn {
+        float: right;
+        background: #4e73df;
+        color: white;
+        padding: 8px 15px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+</style>
+
+<div class="container">
+    <div class="container-box">
+
+        <a class="add-btn" href="/add_concept/{{ subject_id }}">➕ Add Concept</a>
+        <h2>Concepts for {{ subject_name }}</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Concept</th>
+                    <th>Status</th>
+                    <th>Update</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for concept in concepts %}
+                <tr id="row-{{ concept.id }}">
+                    <td>{{ loop.index }}</td>
+                    <td>{{ concept.name }}</td>
+
+                    <td>
+                        {% if concept.status == "Pending" %}
+                            <span class="status-btn pending">Pending</span>
+                        {% elif concept.status == "Learning" %}
+                            <span class="status-btn learning">Learning</span>
+                        {% else %}
+                            <span class="status-btn completed">Completed</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <select class="update-select" onchange="updateStatus({{ concept.id }}, this.value)">
+                            <option disabled selected>Change</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Learning">Learning</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+</div>
+
+<script>
+function updateStatus(conceptId, newStatus) {
+    fetch(`/update_concept_status/${conceptId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            alert("Status updated!");
+
+            // Refresh the badge instantly
+            const row = document.getElementById(`row-${conceptId}`);
+            const statusCell = row.children[2];
+
+            if (newStatus === "Pending") {
+                statusCell.innerHTML = `<span class="status-btn pending">Pending</span>`;
+            } else if (newStatus === "Learning") {
+                statusCell.innerHTML = `<span class="status-btn learning">Learning</span>`;
+            } else {
+                statusCell.innerHTML = `<span class="status-btn completed">Completed</span>`;
+            }
+        }
+    });
+}
+</script>
+
+{% endblock %}
